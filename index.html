@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fallingforyou — The 1975</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at center, #292929, #111 60%, #050505);
+    color: white;
+    font-family: Georgia, serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.container {
+    width: 90%;
+    max-width: 700px;
+    text-align: center;
+}
+
+h1 {
+    font-size: 36px;
+    font-weight: normal;
+    letter-spacing: 5px;
+    margin-bottom: 10px;
+}
+
+.artist {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    color: #999;
+    letter-spacing: 4px;
+    margin-bottom: 55px;
+}
+
+.lyrics-window {
+    height: 260px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 35px;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        black 20%,
+        black 80%,
+        transparent
+    );
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        black 20%,
+        black 80%,
+        transparent
+    );
+}
+
+.lyrics {
+    position: absolute;
+    width: 100%;
+    top: 0;
+    left: 0;
+    transform: translateY(97.5px);
+    transition: transform 0.45s ease;
+}
+
+.line {
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    color: #777;
+    opacity: 0.35;
+    font-size: 20px;
+    line-height: 1.25;
+    text-align: center;
+    transition: color 0.3s ease, opacity 0.3s ease, font-size 0.3s ease;
+}
+
+.line.active {
+    color: white;
+    opacity: 1;
+    font-size: 25px;
+    text-shadow: 0 0 18px rgba(255,255,255,0.3);
+}
+
+.controls {
+    max-width: 420px;
+    margin: auto;
+}
+
+button {
+    background: transparent;
+    color: white;
+    border: 1px solid #888;
+    border-radius: 30px;
+    padding: 12px 35px;
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 3px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: white;
+    color: black;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 25px;
+    color: #aaa;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+}
+
+input[type="range"] {
+    flex: 1;
+    accent-color: white;
+    cursor: pointer;
+}
+
+.footer {
+    margin-top: 50px;
+    color: #555;
+    font-family: Arial, sans-serif;
+    font-size: 10px;
+    letter-spacing: 4px;
+}
+
+@media (max-width: 500px) {
+    h1 {
+        font-size: 28px;
+    }
+
+    .line {
+        font-size: 17px;
+    }
+
+    .line.active {
+        font-size: 21px;
+    }
+
+    .artist {
+        margin-bottom: 35px;
+    }
+
+    .lyrics-window {
+        height: 230px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>fallingforyou</h1>
+    <div class="artist">THE 1975</div>
+
+    <div class="lyrics-window" id="lyricsWindow">
+        <div class="lyrics" id="lyrics"></div>
+    </div>
+
+    <div class="controls">
+
+        <button id="playButton">PLAY</button>
+
+        <div class="progress-container">
+            <span id="currentTime">0:00</span>
+
+            <input
+                type="range"
+                id="progress"
+                min="0"
+                max="100"
+                value="0"
+            >
+
+            <span id="duration">0:00</span>
+        </div>
+
+    </div>
+
+    <div class="footer">A SONG FOR YOU</div>
+
+</div>
+
+<audio id="song" preload="metadata">
+    <source src="./song.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+// AUDIO ELEMENTS
+const song = document.getElementById("song");
+const playButton = document.getElementById("playButton");
+const progress = document.getElementById("progress");
+const currentTimeLabel = document.getElementById("currentTime");
+const durationLabel = document.getElementById("duration");
+const lyricsBox = document.getElementById("lyrics");
+const lyricsWindow = document.getElementById("lyricsWindow");
+
+// VOCALS START AT EXACTLY 0:21
+const VOCAL_START = 21;
+
+// LYRICS TIMESTAMPS
+// Keep your own lyric text in these entries.
+// Times are seconds after vocals begin.
+
+
+const lines = [
+    [21.85, "What time you coming out?"],
+    [27.93, "We started losing light"],
+    [30.95, "I'll never make it right"],
+    [38.74, "If you don't wander off"],
+    [42.60, "I'm so excited for the night"],
+    [50.46, "All we need's my bike and your enormous house"],
+    [53.07, "You said some day we might"],
+    [61.41, "When I'm closer to your height, "],
+    [68.68, "Till then we'll knock around and see"],
+    [73.85, "If you're all I need"],
+    [79.51, "Don't you see me I"],
+    [85.13, "I think I'm falling, I'm falling for you"],
+    [91.01, "And don't you need me I"],
+    [96.57, "I think I'm falling, I'm falling for you"],
+    [102.29, "On this night, and in this light"],
+    [107.79, "I think I'm falling (I think I'm falling), I'm falling for you"],
+    [112.39, "And maybe you, change your mind "],
+    [118.32, "(I think I'm falling, I think I'm falling)"],
+    [121.33, "I'm caught on your coat again"],
+    [129.08, "You said, Oh no, it's fine"],
+    [137.08, "I read between the lines and touched your leg again (again)"],
+    [140.85, "I'll take it one day at a time"],
+    [149.21, "Soon you will be mine, oh, but I want you now (I want you now)"],
+    [157.72, "When the smoke is in your eyes, you look so alive],
+    [169.68, "Do you fancy sitting down with me maybe"],
+    [174.92, "'Cause you're all I need"],
+    [180.64, "According to your heart"],
+    [187.72, "My place is not deliberate"],
+    [193.68, "Feeling of your arms"],
+    [199.05, "I don't want to be your friend, I want to kiss your neck"],
+    [204.92, "Don't you see me I"],
+    [211.41, "I think I'm falling, I'm falling for you"],
+    [216.82, "And don't you need me I"],
+    [222.59, "I think I'm falling, I'm falling for you"],
+    [228.17, "On this night, and in this light"],
+    [233.95, "I think I'm falling (I think I'm falling), I'm falling for you"],
+    [239.44, "And maybe you, change your mind"],
+];
+
+
+// CREATE LYRIC ELEMENTS
+lines.forEach(([time, text]) => {
+    const line = document.createElement("div");
+    line.className = "line";
+    line.textContent = text;
+    lyricsBox.appendChild(line);
+});
+
+const elements = [...lyricsBox.querySelectorAll(".line")];
+
+// FORMAT TIME
+function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) return "0:00";
+
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+
+    return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+// PLAY AND PAUSE
+playButton.addEventListener("click", async () => {
+    if (song.paused) {
+        try {
+            await song.play();
+        } catch (error) {
+            console.error("Playback failed:", error);
+            alert("Audio couldn't play. Check your song.mp3 file and repository.");
+        }
+    } else {
+        song.pause();
+    }
+});
+
+// BUTTON TEXT
+song.addEventListener("play", () => {
+    playButton.textContent = "PAUSE";
+});
+
+song.addEventListener("pause", () => {
+    playButton.textContent = "PLAY";
+});
+
+// LOAD SONG DURATION
+song.addEventListener("loadedmetadata", () => {
+    durationLabel.textContent = formatTime(song.duration);
+});
+
+// UPDATE PROGRESS AND LYRICS
+song.addEventListener("timeupdate", () => {
+    if (Number.isFinite(song.duration)) {
+        progress.value = (song.currentTime / song.duration) * 100;
+        currentTimeLabel.textContent = formatTime(song.currentTime);
+    }
+
+    updateLyrics();
+});
+
+// SEEK THROUGH SONG
+progress.addEventListener("input", () => {
+    if (Number.isFinite(song.duration)) {
+        song.currentTime = (progress.value / 100) * song.duration;
+        currentTimeLabel.textContent = formatTime(song.currentTime);
+        updateLyrics();
+    }
+});
+
+// HIGHLIGHT AND SCROLL LYRICS
+function updateLyrics() {
+    const elapsed = song.currentTime - VOCAL_START;
+
+    let active = -1;
+
+    for (let i = 0; i < lines.length; i++) {
+        if (elapsed >= lines[i][0]) {
+            active = i;
+        } else {
+            break;
+        }
+    }
+
+    elements.forEach((element, index) => {
+        element.classList.toggle("active", index === active);
+    });
+
+    if (active >= 0) {
+        const windowHeight = lyricsWindow.clientHeight;
+        const activeElement = elements[active];
+
+        const targetOffset =
+            (windowHeight / 2) -
+            activeElement.offsetTop -
+            (activeElement.offsetHeight / 2);
+
+        lyricsBox.style.transform = `translateY(${targetOffset}px)`;
+    } else {
+        lyricsBox.style.transform = "translateY(97.5px)";
+    }
+}
+
+// RESET WHEN SONG ENDS
+song.addEventListener("ended", () => {
+    song.currentTime = 0;
+    progress.value = 0;
+    currentTimeLabel.textContent = "0:00";
+    playButton.textContent = "PLAY";
+    updateLyrics();
+});
+
+// AUDIO LOADING ERRORS
+song.addEventListener("error", () => {
+    console.error("Audio loading error:", song.error);
+    console.error("Audio source:", song.currentSrc);
+});
+
+</script>
+
+</body>
+</html>
